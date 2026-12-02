@@ -8,7 +8,6 @@ import java.util.EnumSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Guarda o conjunto de permissões numa coluna VARCHAR ("LOCALIZACAO,ALERTAS"). */
 @Converter
 public class PermissaoSetConverter implements AttributeConverter<Set<Permissao>, String> {
 

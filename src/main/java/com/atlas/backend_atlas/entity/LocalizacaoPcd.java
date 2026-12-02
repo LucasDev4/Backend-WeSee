@@ -12,7 +12,6 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-/** Última localização conhecida de um PCD (uma linha por pessoa; o id é o do próprio PCD). */
 @Entity
 @Table(name = "localizacao_pcd")
 @Getter

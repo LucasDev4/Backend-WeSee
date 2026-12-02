@@ -5,7 +5,6 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-/** Registro de uma tentativa FALHA de usar um código (limitação contra força bruta). */
 @Entity
 @Table(name = "tentativa_vinculacao")
 @Getter

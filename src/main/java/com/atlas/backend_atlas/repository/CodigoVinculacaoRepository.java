@@ -19,17 +19,13 @@ public interface CodigoVinculacaoRepository extends JpaRepository<CodigoVinculac
 
     long countByPcdIdAndCriadoEmAfter(Long pcdId, LocalDateTime desde);
 
-    /** Gerar um código novo cancela os anteriores ainda disponíveis do mesmo PCD. */
     @Modifying(flushAutomatically = true)
     @Query("update CodigoVinculacao c set c.status = :novo, c.revogadoEm = :agora "
             + "where c.pcd.id = :pcdId and c.status = :atual")
     int revogarDisponiveis(@Param("pcdId") Long pcdId, @Param("agora") LocalDateTime agora,
                            @Param("novo") StatusCodigo novo, @Param("atual") StatusCodigo atual);
 
-    /**
-     * Consumo ATÔMICO: um único UPDATE condicional. Se duas requisições usarem o mesmo código ao mesmo tempo,
-     * só uma recebe 1 (as demais recebem 0).
-     */
+
     @Modifying(flushAutomatically = true)
     @Query("update CodigoVinculacao c set c.status = :novo, c.utilizadoEm = :agora, c.utilizadoPor = :usuario "
             + "where c.id = :id and c.status = :atual and c.expiraEm > :agora")

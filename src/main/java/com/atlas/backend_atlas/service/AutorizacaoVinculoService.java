@@ -20,8 +20,12 @@ public class AutorizacaoVinculoService {
 
     private final VinculoRepository vinculoRepository;
 
+    /**
+     * Exige só o VÍNCULO ATIVO (sem permissão específica): identificação básica da pessoa acompanhada, como o nome e a foto.
+     * Mesma resposta para "PCD inexistente" e "sem vínculo".
+     */
     @Transactional(readOnly = true)
-    public VinculoResponsavel exigirAcesso(User responsavel, Long pcdId, Permissao permissao) {
+    public VinculoResponsavel exigirVinculoAtivo(User responsavel, Long pcdId) {
         if (responsavel == null || !responsavel.isEnabled() || !TipoUsuario.RESPONSAVEL.equals(responsavel.getTipo())) {
             throw VinculoException.proibido(NEGADO);
         }
@@ -32,9 +36,23 @@ public class AutorizacaoVinculoService {
         if (!VinculoRegras.ehPcdAtivo(vinculo.getPcd())) {
             throw VinculoException.proibido(NEGADO);
         }
+        return vinculo;
+    }
+
+    @Transactional(readOnly = true)
+    public VinculoResponsavel exigirAcesso(User responsavel, Long pcdId, Permissao permissao) {
+        VinculoResponsavel vinculo = exigirVinculoAtivo(responsavel, pcdId);
         if (vinculo.getPermissoes() == null || !vinculo.getPermissoes().contains(permissao)) {
             throw VinculoException.proibido("A pessoa não compartilhou este tipo de informação com você.");
         }
         return vinculo;
+    }
+
+    /** Há ao menos um responsável ATIVO e habilitado com esta permissão? (O PCD só publica um dado se houver quem possa vê-lo.) */
+    @Transactional(readOnly = true)
+    public boolean existeResponsavelComPermissao(Long pcdId, Permissao permissao) {
+        return vinculoRepository.findByPcdIdAndStatus(pcdId, StatusVinculo.ATIVO).stream()
+                .anyMatch(v -> v.getPermissoes() != null && v.getPermissoes().contains(permissao)
+                        && v.getResponsavel() != null && v.getResponsavel().isEnabled());
     }
 }

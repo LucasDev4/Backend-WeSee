@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** O app do PCD publica aqui a própria posição. A identidade vem SEMPRE do token (nunca do corpo). */
 @RestController
 @RequestMapping("/api/pcd/localizacao")
 @RequiredArgsConstructor

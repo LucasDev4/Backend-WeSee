@@ -101,4 +101,39 @@ class AutorizacaoVinculoServiceTest {
         vinculoAtivo(resp, TestUsers.build(1L, "Ana", TipoUsuario.PCD_VISUAL, false), Permissao.LOCALIZACAO);
         assertForbidden(() -> service().exigirAcesso(resp, 1L, Permissao.LOCALIZACAO));
     }
+
+    // ---- exigirVinculoAtivo (foto e identificação): basta o vínculo, mas só o vínculo ATIVO do PRÓPRIO responsável ----
+
+    @Test
+    void vinculoAtivoSemPermissaoEspecificaAcessaAIdentificacao() {
+        User resp = TestUsers.responsavel(2L); User pcd = TestUsers.pcd(1L);
+        VinculoResponsavel v = vinculoAtivo(resp, pcd);                      // nenhuma permissão de dados
+        assertThat(service().exigirVinculoAtivo(resp, 1L)).isSameAs(v);
+        assertForbidden(() -> service().exigirAcesso(resp, 1L, Permissao.LOCALIZACAO));   // mas os dados continuam protegidos
+    }
+
+    @Test
+    void identificacaoDeOutroPcdNaoVinculadoEhNegada() {
+        User resp = TestUsers.responsavel(2L);
+        vinculoAtivo(resp, TestUsers.pcd(1L), Permissao.LOCALIZACAO);
+        when(repository.findByResponsavelIdAndPcdIdAndStatus(2L, 9L, StatusVinculo.ATIVO)).thenReturn(Optional.empty());
+        assertForbidden(() -> service().exigirVinculoAtivo(resp, 9L));
+        assertForbidden(() -> service().exigirVinculoAtivo(TestUsers.pcd(1L), 1L));   // PCD não usa operações de responsável
+        assertForbidden(() -> service().exigirVinculoAtivo(null, 1L));
+    }
+
+    @Test
+    void existeResponsavelComPermissaoSoContaVinculosAtivosHabilitadosEComAPermissao() {
+        User pcd = TestUsers.pcd(1L);
+        VinculoResponsavel comStatus = VinculoResponsavel.builder().id(1L).responsavel(TestUsers.responsavel(2L)).pcd(pcd)
+                .status(StatusVinculo.ATIVO).permissoes(EnumSet.of(Permissao.STATUS_DISPOSITIVO)).criadoPor(pcd).build();
+        VinculoResponsavel semStatus = VinculoResponsavel.builder().id(2L).responsavel(TestUsers.responsavel(3L)).pcd(pcd)
+                .status(StatusVinculo.ATIVO).permissoes(EnumSet.of(Permissao.ALERTAS)).criadoPor(pcd).build();
+        when(repository.findByPcdIdAndStatus(1L, StatusVinculo.ATIVO)).thenReturn(java.util.List.of(semStatus));
+        assertThat(service().existeResponsavelComPermissao(1L, Permissao.STATUS_DISPOSITIVO)).isFalse();
+        when(repository.findByPcdIdAndStatus(1L, StatusVinculo.ATIVO)).thenReturn(java.util.List.of(semStatus, comStatus));
+        assertThat(service().existeResponsavelComPermissao(1L, Permissao.STATUS_DISPOSITIVO)).isTrue();
+        comStatus.setResponsavel(TestUsers.build(2L, "Bruno", TipoUsuario.RESPONSAVEL, false));   // responsável desativado
+        assertThat(service().existeResponsavelComPermissao(1L, Permissao.STATUS_DISPOSITIVO)).isFalse();
+    }
 }

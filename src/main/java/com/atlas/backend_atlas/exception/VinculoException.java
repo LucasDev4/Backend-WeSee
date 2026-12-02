@@ -2,7 +2,6 @@ package com.atlas.backend_atlas.exception;
 
 import org.springframework.http.HttpStatus;
 
-/** Erro de regra de negócio dos vínculos; o GlobalExceptionHandler responde com o status indicado. */
 public class VinculoException extends RuntimeException {
 
     private final HttpStatus status;

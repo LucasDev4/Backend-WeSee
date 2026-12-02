@@ -174,3 +174,16 @@ Os servidores públicos são demonstração (sem garantia de disponibilidade; us
 **Erros:** `400` parâmetro inválido/ausente · `404` sem endereço/rota · `429` limite · `502` resposta inválida · `503` provedor fora do ar ou rota a pé não habilitada · `504` timeout.
 **Privacidade da localização:** migration `V5` (tabela `localizacao_pcd`, 1 linha por PCD, sem histórico). O responsável só lê após `AutorizacaoVinculoService.exigirAcesso` (vínculo ATIVO + permissão `LOCALIZACAO`, a cada chamada); sem responsável autorizado, nada é gravado e a posição antiga é apagada. O horário é o do servidor.
 **Atribuição:** o app exibe "Dados © colaboradores do OpenStreetMap" (campo `attribution`). A rota **não** garante calçada acessível, travessia segura nem ausência de obstáculos/obras; a IA de detecção continua sendo a camada de segurança.
+
+## Foto de perfil e status do aparelho do PCD
+| Endpoint (todos exigem JWT) | O que faz |
+|---|---|
+| `POST /user/me/photo` (multipart, campo `foto`) | Define/troca a foto do **próprio** usuário (PCD ou responsável). Só JPEG/PNG, até `PHOTO_MAX_BYTES` (1 MB), 16–4096 px. Devolve `{"versao": "<ETag>"}`. |
+| `GET /user/me/photo` | Foto do próprio usuário. `404` sem foto; `304` se `If-None-Match` for o ETag atual. |
+| `GET /api/responsavel/pcds/{pcdId}/foto` | Foto do PCD **vinculado** (exige vínculo ATIVO; mesma resposta `403` para "sem vínculo" e "PCD inexistente"). |
+| `POST /api/pcd/status` | Só `PCD_VISUAL`: publica `bateriaPercentual`, `carregando`, `iaAtiva`, `localizacaoAtiva`. Só grava se houver vínculo ATIVO com permissão `STATUS_DISPOSITIVO`. |
+| `GET /api/responsavel/pcds/{pcdId}/status` | (já existia, era *stub*) agora devolve o último status + `conectado` (enviou dados há ≤ `STATUS_ONLINE_TTL_SECONDS`, padrão 180 s) e `idadeSegundos`. |
+
+- A foto fica na tabela `foto_perfil` (migration `V6`), separada de `users` para não ser carregada em toda requisição. O status fica em `status_pcd` (`V7`, uma linha por PCD, sem histórico).
+- Variáveis novas (opcionais): `PHOTO_MAX_BYTES`, `STATUS_ONLINE_TTL_SECONDS`, `DB_URL_PARAMS`.
+- **`application.properties` mesclado**: o arquivo tinha marcadores de conflito do git. Agora o JDBC usa `DB_HOST`, `DB_PORT`, `DB_NAME` (padrões `localhost`, `3307`, `atlas`) e `DB_URL_PARAMS`; `ATLAS_AI_BASE_URL` e `VINCULO_CODE_SECRET` têm padrão para uso local (em produção, defina-os).

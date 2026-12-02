@@ -8,7 +8,6 @@ import org.hibernate.type.SqlTypes;
 import java.time.LocalDateTime;
 import java.util.Set;
 
-/** Relação autorizada entre um RESPONSAVEL e um PCD_VISUAL. */
 @Entity
 @Table(name = "vinculo_responsavel")
 @Getter

@@ -8,10 +8,6 @@ import org.springframework.stereotype.Component;
 import java.net.URI;
 import java.util.Locale;
 
-/**
- * Parâmetros dos provedores de mapas (prefixo "atlas.geo." no application.properties).
- * Todas as URLs externas ficam AQUI (e nas variáveis de ambiente), nunca espalhadas pelo código.
- */
 @Getter
 @Setter
 @Component

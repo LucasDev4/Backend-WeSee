@@ -5,7 +5,6 @@ import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
 
-/** Relógio injetável (facilita testar expiração de códigos). */
 @Configuration
 public class ClockConfig {
     @Bean

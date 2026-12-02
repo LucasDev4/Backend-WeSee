@@ -9,11 +9,6 @@ import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
 
-/**
- * RestTemplates dos provedores de mapas (Nominatim e OSRM), com timeouts próprios. Mesmo padrão do aiRestTemplate:
- * SimpleClientHttpRequestFactory garante que um timeout vire java.net.SocketTimeoutException, que os clientes
- * traduzem em 504 (em vez de "serviço indisponível").
- */
 @Configuration
 public class GeoConfig {
 

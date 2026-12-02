@@ -18,10 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-// Rota protegida: assim como /user/**, cai na regra padrão do
-// SecurityConfig (.anyRequest().authenticated()) - só /auth/** e o
-// Swagger são públicos. Ou seja, POST /detect já exige um JWT válido no
-// header Authorization sem precisar de nenhuma configuração extra aqui.
 @Slf4j
 @RestController
 @RequestMapping("/detect")

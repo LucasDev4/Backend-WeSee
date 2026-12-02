@@ -2,10 +2,6 @@ package com.atlas.backend_atlas.exception;
 
 import org.springframework.http.HttpStatus;
 
-/**
- * Erro de busca de endereço / rota. A mensagem é feita para o usuário final (sem detalhes técnicos);
- * o GlobalExceptionHandler responde com o status indicado.
- */
 public class GeoException extends RuntimeException {
 
     private final HttpStatus status;

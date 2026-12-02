@@ -8,7 +8,6 @@ import com.atlas.backend_atlas.entity.VinculoResponsavel;
 import java.time.LocalDateTime;
 import java.util.Set;
 
-/** Visão de um vínculo para um dos participantes: mostra sempre "o outro lado". Sem e-mail, CPF ou telefone. */
 public record VinculoResponse(
         Long id,
         Long relacionadoId,

@@ -8,7 +8,6 @@ import org.hibernate.type.SqlTypes;
 import java.time.LocalDateTime;
 import java.util.Set;
 
-/** Código temporário gerado por um PCD autenticado. Guarda só o HMAC do código. */
 @Entity
 @Table(name = "codigo_vinculacao")
 @Getter

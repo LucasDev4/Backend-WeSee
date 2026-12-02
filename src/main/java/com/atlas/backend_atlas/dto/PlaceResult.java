@@ -1,6 +1,5 @@
 package com.atlas.backend_atlas.dto;
 
-/** Um resultado de busca de endereço/local, independente do provedor (Nominatim hoje). Campos ausentes vêm null. */
 public record PlaceResult(
         String name,
         String displayName,
