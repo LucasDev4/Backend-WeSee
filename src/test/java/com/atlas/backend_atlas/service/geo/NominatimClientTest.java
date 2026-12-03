@@ -100,4 +100,26 @@ class NominatimClientTest {
         assertThatThrownBy(() -> client.search("hospital", null, null, 5))
                 .isInstanceOfSatisfying(GeoException.class, e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.BAD_GATEWAY));
     }
+
+    @Test
+    void paginaHtmlNoLugarDeJsonViraRespostaInvalidaComMensagemPropria() {
+        // bloqueio do provedor / portal de login da rede / URL base errada: HTTP 200 com HTML em vez de JSON
+        server.expect(method(HttpMethod.GET)).andRespond(withSuccess(
+                "<!DOCTYPE html><html><head><title>Acesso bloqueado</title></head><body>entre na rede</body></html>",
+                MediaType.TEXT_HTML));
+        assertThatThrownBy(() -> client.search("hospital", null, null, 5))
+                .isInstanceOfSatisfying(GeoException.class, e -> {
+                    assertThat(e.getStatus()).isEqualTo(HttpStatus.BAD_GATEWAY);
+                    assertThat(e.getMessage()).contains("página da web");
+                });
+
+        // texto que não é HTML nem JSON mantém a mensagem genérica (e vale também para o reverso)
+        server.reset();
+        server.expect(method(HttpMethod.GET)).andRespond(withSuccess("isto não é json", MediaType.TEXT_PLAIN));
+        assertThatThrownBy(() -> client.reverse(-23.5, -46.6))
+                .isInstanceOfSatisfying(GeoException.class, e -> {
+                    assertThat(e.getStatus()).isEqualTo(HttpStatus.BAD_GATEWAY);
+                    assertThat(e.getMessage()).contains("interpretar");
+                });
+    }
 }

@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
@@ -22,6 +23,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Cliente do Nominatim (OpenStreetMap): pesquisa de endereços (/search) e geocodificação reversa (/reverse).
@@ -36,6 +39,7 @@ public class NominatimClient implements GeocodingProvider {
     private static final String SERVICO = "Nominatim";
     /** Meia-largura (em graus, ~33 km) da área que recebe preferência quando o app informa a posição atual. */
     private static final double VIEWBOX_HALF_DEGREES = 0.3;
+    private static final Pattern HTML_TITLE = Pattern.compile("(?is)<title[^>]*>(.*?)</title>");
 
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
@@ -185,8 +189,15 @@ public class NominatimClient implements GeocodingProvider {
         try {
             ResponseEntity<String> response = restTemplate.getForEntity(uri, String.class);
             String body = response.getBody();
+            int status = response.getStatusCode().value();
             if (body == null || body.isBlank()) {
+                log.warn("{}: resposta vazia (HTTP {})", SERVICO, status);
                 throw GeoException.respostaInvalida("O serviço de busca retornou uma resposta vazia.");
+            }
+            MediaType type = response.getHeaders().getContentType();
+            if (type != null && !type.getSubtype().toLowerCase(Locale.ROOT).contains("json")) {
+                // pista para o diagnóstico: o provedor (ou algo no caminho) respondeu com outro tipo de conteúdo
+                log.warn("{}: HTTP {} com Content-Type inesperado: {}", SERVICO, status, type);
             }
             return body;
         } catch (RestClientException ex) {
@@ -198,8 +209,34 @@ public class NominatimClient implements GeocodingProvider {
         try {
             return objectMapper.readTree(body);
         } catch (JsonProcessingException ex) {
-            log.warn("{}: resposta não é JSON válido", SERVICO);
+            if (pareceHtml(body)) {
+                // Causa comum: bloqueio do provedor, portal de login da rede (captive portal), proxy ou URL base errada
+                // (NOMINATIM_BASE_URL). O título da página costuma dizer qual é. Não é dado do usuário, pode ir ao log.
+                log.warn("{}: recebeu uma página HTML em vez de JSON (título: \"{}\"). Confira NOMINATIM_BASE_URL e se este "
+                        + "servidor consegue acessar o provedor (bloqueio de IP, proxy, portal de login da rede).", SERVICO, tituloHtml(body));
+                throw GeoException.respostaInvalida("O serviço de busca devolveu uma página da web em vez de dados. "
+                        + "Tente novamente em instantes.");
+            }
+            // só o tamanho e o 1º caractere: o corpo pode conter endereços pesquisados e não vai para o log
+            log.warn("{}: resposta não é JSON válido ({} caracteres, começa com '{}')", SERVICO, body.length(), body.trim().charAt(0));
             throw GeoException.respostaInvalida("Não foi possível interpretar a resposta do serviço de busca.");
         }
+    }
+
+    private static boolean pareceHtml(String body) {
+        String inicio = body.stripLeading();
+        if (inicio.length() > 200) inicio = inicio.substring(0, 200);
+        inicio = inicio.toLowerCase(Locale.ROOT);
+        return inicio.startsWith("<!doctype html") || inicio.startsWith("<html") || inicio.startsWith("<head")
+                || inicio.startsWith("<body");
+    }
+
+    /** Conteúdo do &lt;title&gt; (até 80 caracteres, numa linha) ou "sem título". */
+    private static String tituloHtml(String body) {
+        Matcher m = HTML_TITLE.matcher(body);
+        if (!m.find()) return "sem título";
+        String t = m.group(1).replaceAll("\\s+", " ").trim();
+        if (t.isEmpty()) return "sem título";
+        return t.length() > 80 ? t.substring(0, 80) : t;
     }
 }

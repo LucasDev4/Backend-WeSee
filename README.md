@@ -187,3 +187,21 @@ Os servidores públicos são demonstração (sem garantia de disponibilidade; us
 - A foto fica na tabela `foto_perfil` (migration `V6`), separada de `users` para não ser carregada em toda requisição. O status fica em `status_pcd` (`V7`, uma linha por PCD, sem histórico).
 - Variáveis novas (opcionais): `PHOTO_MAX_BYTES`, `STATUS_ONLINE_TTL_SECONDS`, `DB_URL_PARAMS`.
 - **`application.properties` mesclado**: o arquivo tinha marcadores de conflito do git. Agora o JDBC usa `DB_HOST`, `DB_PORT`, `DB_NAME` (padrões `localhost`, `3307`, `atlas`) e `DB_URL_PARAMS`; `ATLAS_AI_BASE_URL` e `VINCULO_CODE_SECRET` têm padrão para uso local (em produção, defina-os).
+
+## Diagnóstico: "Endereço indisponível", busca com erro e rota que não calcula
+Os três sintomas passam por aqui. Siga na ordem:
+
+1. **Busca ("Não foi possível interpretar a resposta do serviço de busca") e endereço atual ("Endereço indisponível")** usam o mesmo `NominatimClient`.
+   Essa mensagem significa que o provedor respondeu com algo que **não é JSON** (bloqueio de IP, portal de login da rede, proxy, `NOMINATIM_BASE_URL` errada...).
+   - Rode **na mesma máquina/serviço do backend** (Render: aba *Shell*; local: seu PC):
+     `curl -sS -i -A "WeSee-Backend/1.0" "https://nominatim.openstreetmap.org/search?q=Avenida+Paulista&format=jsonv2&limit=1"`
+     Esperado: `HTTP/2 200`, `content-type: application/json` e um array JSON. Se vier HTML, 403 ou 429, o problema é a rede/IP do servidor, não o código.
+   - O log do backend agora diz o motivo: `Nominatim: recebeu uma página HTML em vez de JSON (título: "...")`, `Nominatim respondeu HTTP 403/429` ou
+     `Content-Type inesperado`. Confira também `NOMINATIM_BASE_URL` (se definida) e defina `NOMINATIM_CONTACT_EMAIL`.
+   - Se o IP do Render estiver bloqueado, as saídas são um Nominatim próprio (`NOMINATIM_BASE_URL`) ou outro provedor de geocodificação.
+2. **Rota**: `GET /api/routes` responde `503 "O cálculo de rotas a pé ainda não está habilitado neste servidor."` enquanto `OSRM_WALKING_CONFIRMED` for `false` (o padrão).
+   Rode `python scripts/verify_osrm_profile.py`; se der **APROVADO**, defina `OSRM_WALKING_CONFIRMED=true` no serviço (Render: *Environment*) e reinicie.
+   Sem isso o app continua funcionando, mas mostra só a rota aproximada em linha reta (tracejada, com aviso), nunca uma rota de carro como se fosse a pé.
+3. **Responsável**: "Localização indisponível" = o aparelho do PCD ainda não enviou posição (o PCD precisa estar com o app aberto, permissão de localização e vínculo com a
+   permissão `LOCALIZACAO`). "Endereço indisponível" com a posição presente = falha da geocodificação reversa (item 1); o app passa a mostrar as coordenadas enquanto isso.
+
