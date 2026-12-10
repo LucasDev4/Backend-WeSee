@@ -1,4 +1,4 @@
-# Backend-atlas
+# Backend-WeSee
 B A C K E N D - Lucas Rodrigues Ferraz
 
 API do WeSee (Spring Boot 3.5 / Java 21 / MySQL / JWT / Flyway / Swagger).
